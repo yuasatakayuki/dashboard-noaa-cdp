@@ -30,9 +30,13 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Scheduled and manual runs start from the newest main, so a queued run
+          # sees the counts committed by the run before it.
+          ref: ${{ github.event_name == 'push' && github.sha || 'main' }}
 
       - uses: actions/setup-python@v5
         with:
