@@ -10,6 +10,14 @@ Spire, 1,100 of them with temporal resolution enhancements.
    :days: 0
    :caption: Spire daily published RO profiles
 
+Satellites with published profiles per day:
+
+.. cdp-chart:: satellites
+   :vendor: spire
+   :days: 0
+   :height: 280
+   :caption: Spire satellites per day
+
 .. cdp-chart:: table
    :vendor: spire
    :days: 14

@@ -22,7 +22,7 @@ from sphinx.util.docutils import SphinxDirective
 
 logger = logging.getLogger(__name__)
 
-KINDS = ("summary", "stacked", "vendor", "table")
+KINDS = ("summary", "stacked", "vendor", "satellites", "table")
 
 
 def _paths(app):
@@ -72,17 +72,19 @@ def build_payload(app) -> dict:
     vendors = []
     for vid in vendor_ids:
         meta = contracts["vendors"][vid]
-        counts, status, quota = [], [], []
+        counts, sats, status, quota = [], [], [], []
         for day in days:
             row = rows.get((day.isoformat(), vid))
             if row is None:
                 counts.append(None)
+                sats.append(None)
                 status.append("none")
             else:
                 counts.append(int(row["count"]) if row["count"] not in ("", None) else None)
+                sats.append(int(row["n_sat"]) if row.get("n_sat") not in ("", None) else None)
                 status.append(row["status"])
             quota.append(quota_on(day, vid, contracts["periods"]))
-        vendors.append({"id": vid, **meta, "counts": counts, "status": status, "quota": quota})
+        vendors.append({"id": vid, **meta, "counts": counts, "sats": sats, "status": status, "quota": quota})
 
     return {
         "generated_at": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),

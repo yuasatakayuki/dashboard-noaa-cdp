@@ -31,6 +31,17 @@ Full record
    :height: 380
    :caption: Daily published RO profiles by vendor, full record
 
+Satellites per day
+------------------
+
+Number of different satellites that the day's published profiles came from,
+per vendor.
+
+.. cdp-chart:: satellites
+   :days: 0
+   :height: 320
+   :caption: Satellites with published RO profiles per day, by vendor
+
 Last 14 days
 ------------
 

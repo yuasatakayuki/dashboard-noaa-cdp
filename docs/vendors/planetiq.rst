@@ -11,6 +11,14 @@ enhancements, plus 500 low-latency TEC tracks per day (TEC is not counted here).
    :days: 0
    :caption: PlanetiQ daily published RO profiles
 
+Satellites with published profiles per day:
+
+.. cdp-chart:: satellites
+   :vendor: planetiq
+   :days: 0
+   :height: 280
+   :caption: PlanetiQ satellites per day
+
 .. cdp-chart:: table
    :vendor: planetiq
    :days: 14

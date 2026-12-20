@@ -16,6 +16,15 @@ So the number shown is **how many profiles are publicly available on CDAAC for
 that day**. It can differ from what NOAA received or paid for: profiles that
 failed processing, arrived late, or were withheld are not in the public tarball.
 
+Satellites
+----------
+
+Each profile file name starts with the receiver ID of the satellite that
+observed it, for example ``avnPrf_S173.2026.352.01.41.C31_0001.0001_nc`` (Spire
+satellite S173) or ``avnPrf_GN04...`` (PlanetiQ GNOMES-4). The satellite count
+for a day is the number of different receiver IDs among that day's published
+profiles, so it includes only satellites with at least one published profile.
+
 Status values
 -------------
 

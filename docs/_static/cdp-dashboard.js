@@ -40,6 +40,7 @@
       vendors: data.vendors.map((v) => ({
         ...v,
         counts: v.counts.slice(start),
+        sats: v.sats.slice(start),
         status: v.status.slice(start),
         quota: v.quota.slice(start),
       })),
@@ -96,7 +97,7 @@
       granularity: "day",
       days: cut(v.days),
       ends: cut(v.days),
-      vendors: v.vendors.map((x) => ({ ...x, counts: cut(x.counts), status: cut(x.status), quota: cut(x.quota) })),
+      vendors: v.vendors.map((x) => ({ ...x, counts: cut(x.counts), sats: cut(x.sats), status: cut(x.status), quota: cut(x.quota) })),
     };
   }
 
@@ -129,6 +130,10 @@
         ...v,
         counts: groups.map((g) => weeklyCount(v, g.idx)),
         quota: groups.map((g) => weeklyQuota(v, g.idx)),
+        sats: groups.map((g) => {
+          const xs = g.idx.map((i) => v.sats[i]).filter((x) => x != null);
+          return xs.length ? Math.round((10 * xs.reduce((a, b) => a + b, 0)) / xs.length) / 10 : null;
+        }),
         nOk: groups.map((g) => g.idx.filter((i) => v.counts[i] != null).length),
         nDays: groups.map((g) => g.idx.length),
         status: groups.map((g) => (g.idx.some((i) => v.counts[i] != null) ? "ok" : v.status[g.idx[g.idx.length - 1]])),
@@ -166,7 +171,7 @@
         data: view.days,
         axisLine: { lineStyle: { color: t.grid } },
         axisTick: { show: false },
-        axisLabel: { color: t.text2, hideOverlap: true },
+        axisLabel: { color: t.text2, hideOverlap: true, alignMinLabel: "left", alignMaxLabel: "right" },
       },
       yAxis: {
         type: "value",
@@ -256,7 +261,8 @@
         <p class="cdp-tile-name"><span class="cdp-swatch" style="background:var(--cdp-series-${v.id})"></span>${v.short}</p>
         <p class="cdp-tile-value">${fmt(c)}</p>
         <p class="cdp-tile-sub">${sub}</p>
-        <p class="cdp-tile-sub">7-day mean ${fmt(avg7)}</p>${state}
+        <p class="cdp-tile-sub">7-day mean ${fmt(avg7)}</p>
+        <p class="cdp-tile-sub">${v.sats[i] != null ? `from ${v.sats[i]} satellite${v.sats[i] === 1 ? "" : "s"}` : "satellites: –"}</p>${state}
       </div>`;
     });
     const total = data.vendors.reduce((a, v) => a + (v.counts[i] || 0), 0);
@@ -337,13 +343,44 @@
     });
   }
 
+  function renderSatellites(el, t) {
+    const only = el.dataset.vendor;
+    const pick = (vs) => activeVendors(vs).filter((v) => (!only || v.id === only) && v.sats.some((x) => x != null));
+    if (!pick(dailyView(+el.dataset.days).vendors).length) return empty(el, "No satellite counts yet.");
+    zoomChart(el, (view) => {
+      const act = pick(view.vendors);
+      const weekly = view.granularity === "week";
+      const opt = baseOption(t, view);
+      opt.yAxis.name = weekly ? "satellites (weekly mean)" : "satellites with published profiles";
+      opt.yAxis.minInterval = 1;
+      opt.yAxis.axisLabel.formatter = (v) => v;
+      opt.series = act.map((v) => ({
+        name: v.short,
+        type: "line",
+        step: weekly ? false : "middle",
+        data: v.sats,
+        symbol: "none",
+        connectNulls: false,
+        lineStyle: { color: t.series(v.id), width: 2 },
+        itemStyle: { color: t.series(v.id) },
+      }));
+      if (act.length === 1) opt.legend.show = false;
+      opt.tooltip.formatter = (items) => {
+        const i = items[0].dataIndex;
+        const rows = act.map((v) => `<tr><td><span class="cdp-swatch" style="background:${t.series(v.id)}"></span>${v.short}</td><td class="num">${v.sats[i] == null ? "–" : v.sats[i]}</td><td class="num cdp-dim">${v.counts[i] == null ? "" : fmt(v.counts[i]) + " profiles"}</td></tr>`);
+        return `<strong>${periodLabel(view, i)}</strong><table class="cdp-tt">${rows.join("")}</table>`;
+      };
+      return opt;
+    });
+  }
+
   function renderTable(el) {
     const { days, vendors } = sliceDays(+el.dataset.days || 14);
     if (!days.length) return empty(el);
     let act = activeVendors(vendors);
     if (el.dataset.vendor) act = act.filter((v) => v.id === el.dataset.vendor);
     if (!act.length) return empty(el, "No published data or contract for this vendor yet.");
-    const head = `<tr><th>UTC date</th>${act.map((v) => `<th class="num">${v.short}</th>`).join("")}${act.length > 1 ? '<th class="num">Total</th>' : ""}</tr>`;
+    const head = `<tr><th>UTC date</th>${act.map((v) => `<th class="num">${v.short}</th>`).join("")}${act.length > 1 ? '<th class="num">Total</th>' : '<th class="num">Satellites</th>'}</tr>`;
     const body = days
       .map((d, i) => {
         const cells = act.map((v) => {
@@ -353,7 +390,7 @@
           return `<td class="num">${fmt(c)}${q ? ` <span class="cdp-dim">/ ${fmt(q)}</span>` : ""}</td>`;
         });
         const tot = act.reduce((a, v) => a + (v.counts[i] || 0), 0);
-        return `<tr><td>${d}</td>${cells.join("")}${act.length > 1 ? `<td class="num">${fmt(tot)}</td>` : ""}</tr>`;
+        return `<tr><td>${d}</td>${cells.join("")}${act.length > 1 ? `<td class="num">${fmt(tot)}</td>` : `<td class="num">${act[0].sats[i] == null ? "–" : act[0].sats[i]}</td>`}</tr>`;
       })
       .reverse()
       .join("");
@@ -384,7 +421,7 @@
     const t = theme();
     document.querySelectorAll(".cdp-chart").forEach((el) => {
       if (!data.days.length && el.dataset.kind !== "table") return empty(el);
-      ({ summary: renderSummary, stacked: renderStacked, vendor: renderVendor, table: renderTable })[el.dataset.kind](el, t);
+      ({ summary: renderSummary, stacked: renderStacked, vendor: renderVendor, satellites: renderSatellites, table: renderTable })[el.dataset.kind](el, t);
     });
   }
 
