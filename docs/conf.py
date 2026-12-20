@@ -11,6 +11,7 @@ extensions = ["cdp_dashboard"]
 
 html_theme = "shibuya"
 html_title = "NOAA CDP RO Dashboard"
+templates_path = ["_templates"]
 html_static_path = ["_static"]
 html_css_files = ["cdp-dashboard.css"]
 html_js_files = [
@@ -22,7 +23,7 @@ html_last_updated_fmt = "%Y-%m-%d %H:%M UTC"
 
 html_theme_options = {
     "accent_color": "blue",
-    "github_url": "https://github.com/yuasatakayuki/dashboard-noaa-cdp",
+    "color_mode": "light",
     "nav_links": [
         {"title": "Dashboard", "url": "index"},
         {"title": "Vendors", "url": "vendors/index"},
@@ -32,13 +33,6 @@ html_theme_options = {
     "show_ai_links": False,
 }
 
-html_context = {
-    "source_type": "github",
-    "source_user": "yuasatakayuki",
-    "source_repo": "dashboard-noaa-cdp",
-    "source_version": "main",
-    "source_docs_path": "/docs/",
-}
 
 # Data feeding the charts (paths relative to the repository root)
 cdp_counts_csv = "data/daily_counts.csv"

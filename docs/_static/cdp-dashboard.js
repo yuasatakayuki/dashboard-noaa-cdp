@@ -1,8 +1,13 @@
 /* NOAA CDP RO dashboard: fills .cdp-chart containers from _static/cdp/data.json.
- * Requires ECharts (loaded from CDN in conf.py). Follows Shibuya's light/dark
- * toggle (html.dark) by re-rendering with colours read from CSS variables. */
+ * Requires ECharts (loaded from CDN in conf.py). The site is light-only. */
 (function () {
   "use strict";
+
+  // Light only: drop a colour mode a visitor may have saved before the switch was removed.
+  try {
+    if (localStorage._theme && localStorage._theme !== "light") localStorage.removeItem("_theme");
+  } catch (e) {}
+  if (typeof window.setColorMode === "function") window.setColorMode("light");
 
   const SCRIPT_SRC = document.currentScript && document.currentScript.src;
   const DATA_URL = new URL("cdp/data.json", SCRIPT_SRC || window.location.href).href;
@@ -242,7 +247,6 @@
       .then((json) => {
         data = json;
         renderAll();
-        new MutationObserver(renderAll).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
         let timer;
         window.addEventListener("resize", () => {
           clearTimeout(timer);

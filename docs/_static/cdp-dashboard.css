@@ -1,5 +1,5 @@
-/* Colours for the dashboard. Series slots 1-3 of the validated categorical palette;
- * the dark column is stepped for the dark surface, not an automatic flip. */
+/* Colours for the dashboard (light theme only). Series slots 1-3 of the
+ * validated categorical palette. */
 :root {
   --cdp-text: #191919;
   --cdp-text-2: #666666;
@@ -10,17 +10,6 @@
   --cdp-series-spire: #257de0;
   --cdp-series-planetiq: #f47230;
   --cdp-series-ethereal: #00b894;
-}
-html.dark {
-  --cdp-text: #efefef;
-  --cdp-text-2: #9c9c9c;
-  --cdp-grid: #333333;
-  --cdp-surface: #191919;
-  --cdp-quota: #efefef;
-  --cdp-avg: #9887ef;
-  --cdp-series-spire: #338ced;
-  --cdp-series-planetiq: #e76624;
-  --cdp-series-ethereal: #00a888;
 }
 
 .cdp-chart { margin: 1rem 0 2rem; }

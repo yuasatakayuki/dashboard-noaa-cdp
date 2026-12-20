@@ -31,16 +31,8 @@ Update schedule
 ---------------
 
 A GitHub Actions job runs daily at 14:17 UTC. Each run recounts the last
-three UTC days, so days that CDAAC publishes late are picked up, then commits
-``data/daily_counts.csv`` and rebuilds this site.
-
-Source code
------------
-
-`github.com/yuasatakayuki/dashboard-noaa-cdp
-<https://github.com/yuasatakayuki/dashboard-noaa-cdp>`_. The raw counts are in
-`data/daily_counts.csv
-<https://github.com/yuasatakayuki/dashboard-noaa-cdp/blob/main/data/daily_counts.csv>`_.
+three UTC days, so days that CDAAC publishes late are picked up, then rebuilds
+this site.
 
 Acknowledgement
 ---------------
