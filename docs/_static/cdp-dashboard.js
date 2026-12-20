@@ -69,12 +69,90 @@
     return -1;
   }
 
+  // ---- daily / weekly views ---------------------------------------------------
+  // A zoomable chart shows daily bars until the visible range passes ~6 months,
+  // then weekly means (Monday-start UTC weeks), so bars never shrink to hairlines.
+  const WEEKLY_ABOVE_DAYS = 183;
+  const DEFAULT_WINDOW_DAYS = 90;
+  const ZOOMABLE_ABOVE_DAYS = 120;
+  const THIN_BARS_ABOVE = 120; // no spacer borders when this many bars are visible
+
+  const DAY_MS = 86400000;
+  const toMs = (iso) => Date.parse(iso + "T00:00:00Z");
+  const toIso = (ms) => new Date(ms).toISOString().slice(0, 10);
+  const spanDays = (a, b) => Math.round((toMs(b) - toMs(a)) / DAY_MS) + 1;
+  const weekStart = (iso) => {
+    const ms = toMs(iso);
+    return toIso(ms - ((new Date(ms).getUTCDay() + 6) % 7) * DAY_MS);
+  };
+
+  function dailyView(nDays) {
+    const v = sliceDays(nDays);
+    // Drop trailing days that no vendor has published yet (CDAAC lag).
+    let end = v.days.length;
+    while (end > 0 && !v.vendors.some((x) => x.counts[end - 1] != null)) end--;
+    const cut = (arr) => arr.slice(0, end);
+    return {
+      granularity: "day",
+      days: cut(v.days),
+      ends: cut(v.days),
+      vendors: v.vendors.map((x) => ({ ...x, counts: cut(x.counts), status: cut(x.status), quota: cut(x.quota) })),
+    };
+  }
+
+  // Weekly mean of published profiles per day. A 404 day ("missing") counts as 0,
+  // a day whose fetch failed or was never checked is left out of the denominator.
+  function weeklyCount(v, idx) {
+    if (!idx.some((i) => v.counts[i] != null)) return null;
+    const known = idx.filter((i) => v.counts[i] != null || v.status[i] === "missing");
+    return Math.round(known.reduce((a, i) => a + (v.counts[i] || 0), 0) / known.length);
+  }
+
+  // Weekly mean of the contracted quantity; days without a contract count as 0.
+  function weeklyQuota(v, idx) {
+    if (!idx.some((i) => v.quota[i] != null)) return null;
+    return Math.round(idx.reduce((a, i) => a + (v.quota[i] || 0), 0) / idx.length);
+  }
+
+  function weeklyView(daily) {
+    const groups = [];
+    daily.days.forEach((d, i) => {
+      const w = weekStart(d);
+      if (!groups.length || groups[groups.length - 1].start !== w) groups.push({ start: w, idx: [] });
+      groups[groups.length - 1].idx.push(i);
+    });
+    return {
+      granularity: "week",
+      days: groups.map((g) => g.start),
+      ends: groups.map((g) => daily.days[g.idx[g.idx.length - 1]]),
+      vendors: daily.vendors.map((v) => ({
+        ...v,
+        counts: groups.map((g) => weeklyCount(v, g.idx)),
+        quota: groups.map((g) => weeklyQuota(v, g.idx)),
+        nOk: groups.map((g) => g.idx.filter((i) => v.counts[i] != null).length),
+        nDays: groups.map((g) => g.idx.length),
+        status: groups.map((g) => (g.idx.some((i) => v.counts[i] != null) ? "ok" : v.status[g.idx[g.idx.length - 1]])),
+      })),
+    };
+  }
+
+  // Index of the bar that contains an ISO date.
+  function indexOf(view, iso) {
+    for (let i = 0; i < view.days.length; i++) if (iso <= view.ends[i]) return i;
+    return view.days.length - 1;
+  }
+
+  function periodLabel(view, i) {
+    if (view.granularity === "day") return view.days[i];
+    return `Week of ${view.days[i]} – ${view.ends[i]}`;
+  }
+
   // ---- shared chart options -----------------------------------------------
-  function baseOption(t, days) {
+  function baseOption(t, view) {
     return {
       animation: false,
       textStyle: { color: t.text, fontFamily: "inherit" },
-      grid: { left: 8, right: 40, top: 48, bottom: days.length > 120 ? 56 : 24, containLabel: true },
+      grid: { left: 8, right: 40, top: 48, bottom: 24, containLabel: true },
       legend: { top: 0, left: 0, icon: "roundRect", itemWidth: 12, itemHeight: 12, textStyle: { color: t.text } },
       tooltip: {
         trigger: "axis",
@@ -85,19 +163,18 @@
       },
       xAxis: {
         type: "category",
-        data: days,
+        data: view.days,
         axisLine: { lineStyle: { color: t.grid } },
         axisTick: { show: false },
         axisLabel: { color: t.text2, hideOverlap: true },
       },
       yAxis: {
         type: "value",
-        name: "profiles / day",
+        name: view.granularity === "week" ? "profiles / day (weekly mean)" : "profiles / day",
         nameTextStyle: { color: t.text2, align: "left" },
         axisLabel: { color: t.text2, formatter: (v) => fmt(v) },
         splitLine: { lineStyle: { color: t.grid } },
       },
-      dataZoom: days.length > 120 ? [{ type: "slider", bottom: 8, height: 20, start: Math.max(0, 100 - (90 / days.length) * 100), end: 100 }, { type: "inside" }] : [],
     };
   }
 
@@ -113,6 +190,54 @@
       itemStyle: { color: t.quota },
       z: 5,
     };
+  }
+
+  // Draws a chart that switches between daily and weekly bars as the zoom window changes.
+  // build(view, visibleBars) returns the ECharts option for that view.
+  function zoomChart(el, build) {
+    const daily = dailyView(+el.dataset.days);
+    const weekly = weeklyView(daily);
+    const n = daily.days.length;
+    const zoomable = n > ZOOMABLE_ABOVE_DAYS;
+    let lo = daily.days[zoomable ? Math.max(0, n - DEFAULT_WINDOW_DAYS) : 0];
+    let hi = daily.days[n - 1];
+    let view = null;
+
+    const chart = draw(el, {});
+    if (!chart) return;
+
+    function apply() {
+      view = spanDays(lo, hi) > WEEKLY_ABOVE_DAYS ? weekly : daily;
+      const a = indexOf(view, lo);
+      const b = indexOf(view, hi);
+      const opt = build(view, b - a + 1);
+      if (zoomable) {
+        opt.grid.bottom = 56;
+        opt.dataZoom = [
+          { type: "slider", bottom: 8, height: 20, startValue: a, endValue: b, labelFormatter: (i) => view.days[i] || "" },
+          { type: "inside", startValue: a, endValue: b, zoomOnMouseWheel: "ctrl", moveOnMouseWheel: false },
+        ];
+      }
+      chart.setOption(opt, true);
+    }
+    apply();
+
+    if (zoomable) {
+      let timer;
+      chart.on("datazoom", () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          const dz = chart.getOption().dataZoom[0];
+          const last = view.days.length - 1;
+          const a = Math.max(0, Math.round((dz.start / 100) * last));
+          const b = Math.min(last, Math.round((dz.end / 100) * last));
+          lo = view.days[a];
+          hi = view.ends[b];
+          const want = spanDays(lo, hi) > WEEKLY_ABOVE_DAYS ? "week" : "day";
+          if (want !== view.granularity) apply();
+        }, 200);
+      });
+    }
   }
 
   // ---- renderers ----------------------------------------------------------
@@ -139,57 +264,77 @@
       <div class="cdp-tiles">${tiles.join("")}</div>`;
   }
 
+  function cellValue(view, v, i) {
+    if (v.counts[i] == null) return statusLabel(v.status[i]);
+    if (view.granularity === "week" && v.nOk[i] < v.nDays[i]) return `${fmt(v.counts[i])} <span class="cdp-dim">(${v.nOk[i]}/${v.nDays[i]} d)</span>`;
+    return fmt(v.counts[i]);
+  }
+
   function renderStacked(el, t) {
-    const { days, vendors } = sliceDays(+el.dataset.days);
-    const act = activeVendors(vendors);
-    const totalQuota = days.map((_, i) => {
-      const qs = act.map((v) => v.quota[i]).filter((q) => q != null);
-      return qs.length ? qs.reduce((a, b) => a + b, 0) : null;
+    zoomChart(el, (view, visible) => {
+      const act = activeVendors(view.vendors);
+      const thin = visible > THIN_BARS_ABOVE;
+      const totalQuota = view.days.map((_, i) => {
+        const qs = act.map((v) => v.quota[i]).filter((q) => q != null);
+        return qs.length ? qs.reduce((a, b) => a + b, 0) : null;
+      });
+      const opt = baseOption(t, view);
+      opt.series = act.map((v) => ({
+        name: v.short,
+        type: "bar",
+        stack: "ro",
+        data: v.counts,
+        barMaxWidth: 24,
+        barCategoryGap: thin ? "10%" : "20%",
+        itemStyle: { color: t.series(v.id), borderColor: t.surface, borderWidth: thin ? 0 : 1 },
+        emphasis: { focus: "series" },
+      }));
+      opt.series.push(quotaSeries(t, "Contracted total", totalQuota));
+      opt.tooltip.formatter = (items) => {
+        const i = items[0].dataIndex;
+        const rows = act.map((v) => `<tr><td><span class="cdp-swatch" style="background:${t.series(v.id)}"></span>${v.short}</td><td class="num">${cellValue(view, v, i)}</td></tr>`);
+        const tot = act.reduce((a, v) => a + (v.counts[i] || 0), 0);
+        rows.push(`<tr class="cdp-tt-total"><td>Total</td><td class="num">${fmt(tot)}</td></tr>`);
+        if (totalQuota[i] != null) rows.push(`<tr><td>Contracted</td><td class="num">${fmt(totalQuota[i])}</td></tr>`);
+        const note = view.granularity === "week" ? '<p class="cdp-dim" style="margin:4px 0 0">Mean profiles per day over the week</p>' : "";
+        return `<strong>${periodLabel(view, i)}</strong><table class="cdp-tt">${rows.join("")}</table>${note}`;
+      };
+      return opt;
     });
-    const series = act.map((v) => ({
-      name: v.short,
-      type: "bar",
-      stack: "ro",
-      data: v.counts,
-      barMaxWidth: 24,
-      itemStyle: { color: t.series(v.id), borderColor: t.surface, borderWidth: 1 },
-      emphasis: { focus: "series" },
-    }));
-    series.push(quotaSeries(t, "Contracted total", totalQuota));
-    const opt = baseOption(t, days);
-    opt.tooltip.formatter = (items) => {
-      const i = items[0].dataIndex;
-      const rows = act.map((v) => `<tr><td><span class="cdp-swatch" style="background:${t.series(v.id)}"></span>${v.short}</td><td class="num">${v.counts[i] == null ? statusLabel(v.status[i]) : fmt(v.counts[i])}</td></tr>`);
-      const tot = act.reduce((a, v) => a + (v.counts[i] || 0), 0);
-      rows.push(`<tr class="cdp-tt-total"><td>Total</td><td class="num">${fmt(tot)}</td></tr>`);
-      if (totalQuota[i] != null) rows.push(`<tr><td>Contracted</td><td class="num">${fmt(totalQuota[i])}</td></tr>`);
-      return `<strong>${days[i]}</strong><table class="cdp-tt">${rows.join("")}</table>`;
-    };
-    opt.series = series;
-    return draw(el, opt);
   }
 
   function renderVendor(el, t) {
-    const { days, vendors } = sliceDays(+el.dataset.days);
-    const v = vendors.find((x) => x.id === el.dataset.vendor);
-    if (!v) return (el.innerHTML = `<p class="cdp-empty">Unknown vendor “${el.dataset.vendor}”.</p>`);
-    if (!v.counts.some((c) => c != null) && !v.quota.some((q) => q != null)) return empty(el, "No published data or contract for this vendor yet.");
-    const avg = movingAverage(v.counts, 7);
-    const opt = baseOption(t, days);
-    opt.tooltip.formatter = (items) => {
-      const i = items[0].dataIndex;
-      const c = v.counts[i];
-      const lines = [`<strong>${days[i]}</strong>`, `Published: ${c == null ? statusLabel(v.status[i]) : fmt(c)}`];
-      if (avg[i] != null) lines.push(`7-day mean: ${fmt(avg[i])}`);
-      if (v.quota[i] != null) lines.push(`Contracted: ${fmt(v.quota[i])}${c != null ? ` (${Math.round((100 * c) / v.quota[i])}%)` : ""}`);
-      return lines.join("<br>");
-    };
-    opt.series = [
-      { name: "Published", type: "bar", data: v.counts, barMaxWidth: 24, itemStyle: { color: t.series(v.id), borderRadius: [4, 4, 0, 0] } },
-      { name: "7-day mean", type: "line", data: avg, symbol: "none", smooth: false, lineStyle: { color: t.avg, width: 2 }, itemStyle: { color: t.avg } },
-      quotaSeries(t, "Contracted", v.quota),
-    ];
-    return draw(el, opt);
+    const probe = dailyView(+el.dataset.days).vendors.find((x) => x.id === el.dataset.vendor);
+    if (!probe) return (el.innerHTML = `<p class="cdp-empty">Unknown vendor “${el.dataset.vendor}”.</p>`);
+    if (!probe.counts.some((c) => c != null) && !probe.quota.some((q) => q != null)) return empty(el, "No published data or contract for this vendor yet.");
+    zoomChart(el, (view, visible) => {
+      const v = view.vendors.find((x) => x.id === el.dataset.vendor);
+      const weekly = view.granularity === "week";
+      const thin = visible > THIN_BARS_ABOVE;
+      const avg = weekly ? null : movingAverage(v.counts, 7);
+      const opt = baseOption(t, view);
+      opt.tooltip.formatter = (items) => {
+        const i = items[0].dataIndex;
+        const c = v.counts[i];
+        const lines = [`<strong>${periodLabel(view, i)}</strong>`, `${weekly ? "Weekly mean" : "Published"}: ${cellValue(view, v, i)}`];
+        if (avg && avg[i] != null) lines.push(`7-day mean: ${fmt(avg[i])}`);
+        if (v.quota[i] != null) lines.push(`Contracted: ${fmt(v.quota[i])}${c != null ? ` (${Math.round((100 * c) / v.quota[i])}%)` : ""}`);
+        return lines.join("<br>");
+      };
+      opt.series = [
+        {
+          name: weekly ? "Weekly mean" : "Published",
+          type: "bar",
+          data: v.counts,
+          barMaxWidth: 24,
+          barCategoryGap: thin ? "10%" : "20%",
+          itemStyle: { color: t.series(v.id), borderRadius: thin ? 0 : [4, 4, 0, 0] },
+        },
+      ];
+      if (avg) opt.series.push({ name: "7-day mean", type: "line", data: avg, symbol: "none", lineStyle: { color: t.avg, width: 2 }, itemStyle: { color: t.avg } });
+      opt.series.push(quotaSeries(t, "Contracted", v.quota));
+      return opt;
+    });
   }
 
   function renderTable(el) {
@@ -222,7 +367,10 @@
   }
 
   function draw(el, opt) {
-    if (!window.echarts) return (el.innerHTML = '<p class="cdp-empty">Chart library failed to load.</p>');
+    if (!window.echarts) {
+      el.innerHTML = '<p class="cdp-empty">Chart library failed to load.</p>';
+      return null;
+    }
     el.innerHTML = "";
     el.classList.add("cdp-canvas");
     const chart = echarts.init(el, null, { renderer: "svg" });

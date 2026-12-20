@@ -34,9 +34,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # Scheduled and manual runs start from the newest main, so a queued run
-          # sees the counts committed by the run before it.
-          ref: ${{ github.event_name == 'push' && github.sha || 'main' }}
+          # Always start from the newest main, so a queued run sees the counts
+          # committed by the run before it.
+          ref: main
 
       - uses: actions/setup-python@v5
         with:
