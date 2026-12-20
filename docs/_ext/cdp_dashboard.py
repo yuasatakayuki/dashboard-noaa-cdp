@@ -40,12 +40,14 @@ def load_contracts(app) -> dict:
 
 
 def quota_on(day: dt.date, vendor: str, periods: list[dict]) -> int | None:
+    """Contracted profiles/day for a vendor on a day; overlapping orders add up."""
+    total = None
     for p in periods:
         start = dt.date.fromisoformat(p["start"])
         end = dt.date.fromisoformat(p["end"])
         if start <= day < end and vendor in p["quota"]:
-            return p["quota"][vendor]
-    return None
+            total = (total or 0) + p["quota"][vendor]
+    return total
 
 
 def build_payload(app) -> dict:

@@ -16,6 +16,37 @@
   },
   "periods": [
     {
+      "id": "RODB-1 DO-4",
+      "start": "2022-03-16",
+      "end": "2023-01-16",
+      "quota": {
+        "spire": 5500
+      },
+      "note": "10 months from 2022-03-16 (end date approximate). GeoOptics also delivered 500/day under this order; its data is not counted here (CDAAC has no 2023 GeoOptics data).",
+      "source": "https://www.nesdis.noaa.gov/news/noaa-awards-4th-delivery-order-commercial-radio-occultation-data"
+    },
+    {
+      "id": "RODB-1 DO-5",
+      "start": "2023-01-18",
+      "end": "2023-07-18",
+      "quota": {
+        "spire": 3300
+      },
+      "note": "Final order under RODB-1.",
+      "source": "https://www.nesdis.noaa.gov/news/noaa-announces-commercial-data-purchase-delivery-order-5"
+    },
+    {
+      "id": "RODB-2 DO-1T",
+      "start": "2023-04-05",
+      "end": "2023-05-05",
+      "quota": {
+        "spire": 500,
+        "planetiq": 500
+      },
+      "note": "30-day test order, overlapping RODB-1 DO-5 for Spire; overlapping orders are added together on the charts.",
+      "source": "https://space.commerce.gov/noaa-awards-first-delivery-order-under-radio-occultation-data-buy-ii/"
+    },
+    {
       "id": "RODB-2 DO-2",
       "start": "2023-07-18",
       "end": "2024-01-18",
