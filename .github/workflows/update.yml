@@ -15,6 +15,10 @@ on:
         description: "Comma-separated vendors"
         required: false
         default: "spire,planetiq,ethereal"
+      sample:
+        description: "Log the first N file names of each tarball (for debugging)"
+        required: false
+        default: "0"
   push:
     branches: [main]
 
@@ -49,6 +53,7 @@ jobs:
           START: ${{ github.event.inputs.start }}
           END: ${{ github.event.inputs.end }}
           VENDORS: ${{ github.event.inputs.vendors || 'spire,planetiq,ethereal' }}
+          SAMPLE: ${{ github.event.inputs.sample || '0' }}
         run: |
           if [ -n "$START" ]; then
             args=("$START")
@@ -57,7 +62,7 @@ jobs:
             args=(--days-back 3)
           fi
           # A failed fetch is recorded in the CSV and retried next run; don't fail the job.
-          python collector/count_ro.py "${args[@]}" --vendors "$VENDORS" --csv data/daily_counts.csv || echo "::warning::some fetches failed"
+          python collector/count_ro.py "${args[@]}" --vendors "$VENDORS" --workers 4 --sample "$SAMPLE" --csv data/daily_counts.csv || echo "::warning::some fetches failed"
 
       - name: Commit updated counts
         if: github.event_name != 'push'
