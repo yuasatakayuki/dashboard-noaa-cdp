@@ -1,0 +1,42 @@
+{
+  "_comment": "Contracted GNSS-RO profiles per day under NOAA's Commercial Data Program. 'end' is exclusive. Contract quantities are what NOAA buys; publicly available counts on CDAAC can differ.",
+  "vendors": {
+    "spire": {"name": "Spire Global", "short": "Spire"},
+    "planetiq": {"name": "PlanetiQ", "short": "PlanetiQ"},
+    "ethereal": {"name": "Ethereal Space", "short": "Ethereal"}
+  },
+  "periods": [
+    {
+      "id": "RODB-2 DO-5",
+      "start": "2025-09-18",
+      "end": "2026-09-18",
+      "quota": {"planetiq": 7000, "spire": 3000},
+      "note": "Up to 10,000 profiles/day as summarised in a NOAA/STAR review (Sept 2026).",
+      "source": "https://www.preprints.org/manuscript/202609.0592"
+    },
+    {
+      "id": "RODB-2 DO-6",
+      "start": "2026-09-18",
+      "end": "2026-12-01",
+      "quota": {"spire": 4600, "planetiq": 4200},
+      "note": "Bridge order between RODB-2 and the SBEM IDIQ.",
+      "source": "https://www.nesdis.noaa.gov/news/noaa-nesdis-commercial-data-program-announces-64-million-contract-awards-support-weather-forecasting-and-space-weather"
+    },
+    {
+      "id": "SBEM TO-1",
+      "start": "2026-12-01",
+      "end": "2028-12-01",
+      "quota": {"spire": 5300, "planetiq": 4200},
+      "note": "Spire: 1,100 of 5,300 with temporal resolution enhancements. PlanetiQ: 700 of 4,200, plus 500 low-latency TEC tracks/day.",
+      "source": "https://www.nesdis.noaa.gov/news/noaa-announces-new-awards-totaling-67m-purchase-operational-commercial-data-enhance-weather-forecasts-and-space-weather-monitoring"
+    },
+    {
+      "id": "SBEM TO-1 (Ethereal)",
+      "start": "2027-01-05",
+      "end": "2028-12-01",
+      "quota": {"ethereal": 500},
+      "note": "Delivery starts after a 35-day data preparation period.",
+      "source": "https://www.nesdis.noaa.gov/news/noaa-announces-new-awards-totaling-67m-purchase-operational-commercial-data-enhance-weather-forecasts-and-space-weather-monitoring"
+    }
+  ]
+}

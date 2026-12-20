@@ -1,0 +1,88 @@
+name: Update counts and deploy
+
+on:
+  schedule:
+    - cron: "17 14 * * *"   # daily 14:17 UTC
+  workflow_dispatch:
+    inputs:
+      start:
+        description: "Backfill start date (YYYY-MM-DD). Leave empty to recount the last 3 days."
+        required: false
+      end:
+        description: "Backfill end date (YYYY-MM-DD, inclusive). Defaults to start."
+        required: false
+      vendors:
+        description: "Comma-separated vendors"
+        required: false
+        default: "spire,planetiq,ethereal"
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: update-and-deploy
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Count RO profiles
+        if: github.event_name != 'push'
+        env:
+          START: ${{ github.event.inputs.start }}
+          END: ${{ github.event.inputs.end }}
+          VENDORS: ${{ github.event.inputs.vendors || 'spire,planetiq,ethereal' }}
+        run: |
+          if [ -n "$START" ]; then
+            args=("$START")
+            [ -n "$END" ] && args+=(--end "$END")
+          else
+            args=(--days-back 3)
+          fi
+          # A failed fetch is recorded in the CSV and retried next run; don't fail the job.
+          python collector/count_ro.py "${args[@]}" --vendors "$VENDORS" --csv data/daily_counts.csv || echo "::warning::some fetches failed"
+
+      - name: Commit updated counts
+        if: github.event_name != 'push'
+        run: |
+          if git diff --quiet -- data/daily_counts.csv; then
+            echo "No changes"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/daily_counts.csv
+            git commit -m "data: update counts $(date -u +%Y-%m-%d)"
+            git push
+          fi
+
+      - name: Build site
+        run: |
+          pip install -r requirements.txt
+          sphinx-build -W -b html docs _build/html
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _build/html
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
