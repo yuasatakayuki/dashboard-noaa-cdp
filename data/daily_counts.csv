@@ -2894,9 +2894,12 @@ date,vendor,product,count,n_sat,sats,status,url,checked_at
 2026-12-17,ethereal,avnPrf,,,,missing,https://data.cosmic.ucar.edu/gnss-ro/ethereal/noaa/nrt/level2/2026/351/avnPrf_nrt_2026_351.tar.gz,2026-12-20T18:32:46Z
 2026-12-17,planetiq,avnPrf,4599,2,GN04 YM08,ok,https://data.cosmic.ucar.edu/gnss-ro/planetiq/noaa/nrt/level2/2026/351/avnPrf_nrt_2026_351.tar.gz,2026-12-21T00:08:55Z
 2026-12-17,spire,avnPrf,5589,20,S173 S174 S196 S197 S199 S201 S202 S205 S206 S208 S209 S225 S233 S234 S247 S249 S253 S258 S259 S261,ok,https://data.cosmic.ucar.edu/gnss-ro/spire/noaa/nrt/level2/2026/351/avnPrf_nrt_2026_351.tar.gz,2026-12-21T00:08:55Z
-2026-12-18,ethereal,avnPrf,,,,missing,https://data.cosmic.ucar.edu/gnss-ro/ethereal/noaa/nrt/level2/2026/352/avnPrf_nrt_2026_352.tar.gz,2026-12-20T18:33:20Z
-2026-12-18,planetiq,avnPrf,4539,2,GN04 YM08,ok,https://data.cosmic.ucar.edu/gnss-ro/planetiq/noaa/nrt/level2/2026/352/avnPrf_nrt_2026_352.tar.gz,2026-12-20T22:15:45Z
-2026-12-18,spire,avnPrf,5728,20,S173 S174 S196 S197 S199 S201 S202 S205 S206 S208 S209 S225 S233 S234 S247 S249 S253 S258 S259 S261,ok,https://data.cosmic.ucar.edu/gnss-ro/spire/noaa/nrt/level2/2026/352/avnPrf_nrt_2026_352.tar.gz,2026-12-20T22:15:45Z
-2026-12-19,ethereal,avnPrf,,,,missing,https://data.cosmic.ucar.edu/gnss-ro/ethereal/noaa/nrt/level2/2026/353/avnPrf_nrt_2026_353.tar.gz,2026-12-20T18:33:51Z
-2026-12-19,planetiq,avnPrf,4539,,,ok,https://data.cosmic.ucar.edu/gnss-ro/planetiq/noaa/nrt/level2/2026/353/avnPrf_nrt_2026_353.tar.gz,2026-12-20T18:33:51Z
-2026-12-19,spire,avnPrf,5717,,,ok,https://data.cosmic.ucar.edu/gnss-ro/spire/noaa/nrt/level2/2026/353/avnPrf_nrt_2026_353.tar.gz,2026-12-20T18:33:38Z
+2026-12-18,ethereal,avnPrf,,,,missing,https://data.cosmic.ucar.edu/gnss-ro/ethereal/noaa/nrt/level2/2026/352/avnPrf_nrt_2026_352.tar.gz,2026-12-21T22:07:28Z
+2026-12-18,planetiq,avnPrf,4539,2,GN04 YM08,ok,https://data.cosmic.ucar.edu/gnss-ro/planetiq/noaa/nrt/level2/2026/352/avnPrf_nrt_2026_352.tar.gz,2026-12-21T22:07:28Z
+2026-12-18,spire,avnPrf,5728,20,S173 S174 S196 S197 S199 S201 S202 S205 S206 S208 S209 S225 S233 S234 S247 S249 S253 S258 S259 S261,ok,https://data.cosmic.ucar.edu/gnss-ro/spire/noaa/nrt/level2/2026/352/avnPrf_nrt_2026_352.tar.gz,2026-12-21T22:07:28Z
+2026-12-19,ethereal,avnPrf,,,,missing,https://data.cosmic.ucar.edu/gnss-ro/ethereal/noaa/nrt/level2/2026/353/avnPrf_nrt_2026_353.tar.gz,2026-12-21T22:07:28Z
+2026-12-19,planetiq,avnPrf,4539,2,GN04 YM08,ok,https://data.cosmic.ucar.edu/gnss-ro/planetiq/noaa/nrt/level2/2026/353/avnPrf_nrt_2026_353.tar.gz,2026-12-21T22:07:28Z
+2026-12-19,spire,avnPrf,5717,19,S173 S174 S196 S197 S199 S201 S202 S205 S208 S209 S225 S233 S234 S247 S249 S253 S258 S259 S261,ok,https://data.cosmic.ucar.edu/gnss-ro/spire/noaa/nrt/level2/2026/353/avnPrf_nrt_2026_353.tar.gz,2026-12-21T22:07:28Z
+2026-12-20,ethereal,avnPrf,,,,missing,https://data.cosmic.ucar.edu/gnss-ro/ethereal/noaa/nrt/level2/2026/354/avnPrf_nrt_2026_354.tar.gz,2026-12-21T22:07:42Z
+2026-12-20,planetiq,avnPrf,4340,2,GN04 YM08,ok,https://data.cosmic.ucar.edu/gnss-ro/planetiq/noaa/nrt/level2/2026/354/avnPrf_nrt_2026_354.tar.gz,2026-12-21T22:07:42Z
+2026-12-20,spire,avnPrf,5753,19,S173 S174 S196 S197 S199 S201 S202 S205 S208 S209 S225 S233 S234 S247 S249 S253 S258 S259 S261,ok,https://data.cosmic.ucar.edu/gnss-ro/spire/noaa/nrt/level2/2026/354/avnPrf_nrt_2026_354.tar.gz,2026-12-21T22:07:42Z
